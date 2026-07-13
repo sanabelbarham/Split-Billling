@@ -101,12 +101,6 @@ const server = http.createServer(async (req, res) => {
     if (url.startsWith("/api/people/") && method === "DELETE") {
       const name = decodeURIComponent(url.slice("/api/people/".length));
       const data = loadData();
-      const inUse = data.expenses.some(
-        (e) => e.payer === name || e.participants.some((p) => p.name === name)
-      );
-      if (inUse) {
-        return sendJSON(res, 400, { error: `${name} is on an expense — remove those first` });
-      }
       data.people = data.people.filter((p) => p !== name);
       saveData(data);
       return sendJSON(res, 200, data);
