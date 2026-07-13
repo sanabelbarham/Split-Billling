@@ -1,7 +1,7 @@
 const http = require("http");
 const fs = require("fs");
 const path = require("path");
-const { settleUp } = require("./core/split");
+const { settleUp, pairwiseLedger } = require("./core/split");
 
 const DATA_FILE = path.join(__dirname, "data", "expenses.json");
 const PUBLIC_DIR = path.join(__dirname, "public");
@@ -57,7 +57,11 @@ const server = http.createServer(async (req, res) => {
   try {
     if (url === "/api/state" && method === "GET") {
       const data = loadData();
-      return sendJSON(res, 200, { ...data, balances: settleUp(data.people, data.expenses) });
+      return sendJSON(res, 200, {
+        ...data,
+        balances: settleUp(data.people, data.expenses),
+        ledger: pairwiseLedger(data.people, data.expenses),
+      });
     }
 
     if (url === "/api/people" && method === "POST") {
@@ -74,6 +78,13 @@ const server = http.createServer(async (req, res) => {
       if (!payer || !amount || !participants || participants.length === 0) {
         return sendJSON(res, 400, { error: "payer, amount and participants are required" });
       }
+      const cleanParticipants = participants.map((p) => ({
+        name: p.name,
+        shares: p.shares && p.shares > 0 ? Number(p.shares) : 1,
+      }));
+      if (cleanParticipants.some((p) => !p.name)) {
+        return sendJSON(res, 400, { error: "every participant needs a name" });
+      }
       const data = loadData();
       const id = data.expenses.length ? Math.max(...data.expenses.map((e) => e.id)) + 1 : 1;
       data.expenses.push({
@@ -81,16 +92,31 @@ const server = http.createServer(async (req, res) => {
         description: description || "",
         payer,
         amount: Number(amount),
-        participants,
+        participants: cleanParticipants,
       });
       saveData(data);
       return sendJSON(res, 201, data);
+    }
+
+    if (url.startsWith("/api/people/") && method === "DELETE") {
+      const name = decodeURIComponent(url.slice("/api/people/".length));
+      const data = loadData();
+      data.people = data.people.filter((p) => p !== name);
+      saveData(data);
+      return sendJSON(res, 200, data);
     }
 
     if (url.startsWith("/api/expenses/") && method === "DELETE") {
       const id = Number(url.split("/").pop());
       const data = loadData();
       data.expenses = data.expenses.filter((e) => e.id !== id);
+      saveData(data);
+      return sendJSON(res, 200, data);
+    }
+
+    if (url === "/api/reset" && method === "POST") {
+      const data = loadData();
+      data.expenses = [];
       saveData(data);
       return sendJSON(res, 200, data);
     }

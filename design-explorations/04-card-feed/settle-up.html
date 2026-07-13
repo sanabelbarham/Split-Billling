@@ -1,0 +1,342 @@
+<title>Bill Splitter — Settle Up</title>
+<style>
+  :root {
+    --cream: #fff8f0;
+    --cream-deep: #fff1e2;
+    --ink: #3a2e2a;
+    --ink-soft: #8a7a72;
+    --card: #ffffff;
+    --line: #f1e4d8;
+
+    --alice: #ff6b6b;
+    --alice-soft: #ffe3e0;
+    --ben: #17b3a3;
+    --ben-soft: #d9f6f1;
+    --priya: #ff9f43;
+    --priya-soft: #ffedd9;
+    --sam: #6c63ff;
+    --sam-soft: #e6e3ff;
+
+    --shadow: 0 10px 30px -12px rgba(58, 46, 42, 0.18);
+    --shadow-sm: 0 4px 14px -6px rgba(58, 46, 42, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 10% 0%, #ffe9d6 0%, transparent 45%),
+      radial-gradient(circle at 90% 10%, #e3f7f2 0%, transparent 40%),
+      var(--cream);
+    font-family: -apple-system, "Segoe UI", system-ui, Roboto, sans-serif;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px 60px;
+  }
+
+  .phone { width: 100%; max-width: 440px; }
+
+  .avatar {
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+  }
+  .avatar-md { width: 40px; height: 40px; font-size: 14px; }
+  .avatar.alice { background: var(--alice); }
+  .avatar.ben { background: var(--ben); }
+  .avatar.priya { background: var(--priya); }
+  .avatar.sam { background: var(--sam); }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .top-bar .close {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    box-shadow: var(--shadow-sm);
+  }
+  .top-bar h1 {
+    font-size: 17px;
+    font-weight: 800;
+    margin: 0;
+  }
+  .top-bar .spacer { width: 36px; }
+
+  .hero {
+    text-align: center;
+    padding: 10px 0 22px;
+  }
+  .hero .emoji {
+    font-size: 34px;
+    display: block;
+    margin-bottom: 6px;
+  }
+  .hero h2 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .section-label {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin: 4px 4px 12px;
+  }
+
+  .debt-card {
+    background: var(--card);
+    border-radius: 22px;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    padding: 16px 16px 14px;
+    margin-bottom: 14px;
+  }
+
+  .debt-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .debt-people {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: 1;
+  }
+
+  .debt-people .arrow {
+    font-size: 16px;
+    color: var(--ink-soft);
+  }
+
+  .debt-names {
+    display: flex;
+    flex-direction: column;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .debt-names .from { color: var(--ink-soft); }
+  .debt-names .to { color: var(--ink); }
+
+  .debt-amount {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    text-align: right;
+  }
+
+  .debt-sentence {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: var(--cream-deep);
+    border-radius: 12px;
+    padding: 8px 12px;
+    margin-bottom: 12px;
+  }
+  .debt-sentence b { color: var(--ink); font-weight: 800; }
+
+  .debt-actions {
+    display: flex;
+    gap: 10px;
+  }
+  .debt-actions button {
+    flex: 1;
+    border: none;
+    border-radius: 14px;
+    padding: 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .btn-remind {
+    background: var(--cream-deep);
+    color: var(--ink);
+  }
+  .btn-paid {
+    background: linear-gradient(135deg, var(--ben), #4fd1be);
+    color: #fff;
+    box-shadow: 0 8px 16px -6px rgba(23, 179, 163, 0.5);
+  }
+
+  .summary-footer {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+</style>
+
+<div class="phone">
+  <div class="top-bar">
+    <div class="close">✕</div>
+    <h1>Settle up</h1>
+    <div class="spacer"></div>
+  </div>
+
+  <div class="hero">
+    <span class="emoji">💸</span>
+    <h2>Rooftop Trip</h2>
+    <p>Full pairwise ledger — every debt between every pair</p>
+  </div>
+
+  <div class="section-label">6 debts to settle</div>
+
+  <!-- Ben owes Alice -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md ben">B</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md alice">A</div>
+        <div class="debt-names">
+          <span class="from">Ben</span>
+          <span class="to">owes Alice</span>
+        </div>
+      </div>
+      <div class="debt-amount">$25.70</div>
+    </div>
+    <div class="debt-sentence"><b>Ben</b> owes <b>Alice</b> $25.70 from Dinner at Luigi's.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <!-- Sam owes Alice -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md sam">S</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md alice">A</div>
+        <div class="debt-names">
+          <span class="from">Sam</span>
+          <span class="to">owes Alice</span>
+        </div>
+      </div>
+      <div class="debt-amount">$25.70</div>
+    </div>
+    <div class="debt-sentence"><b>Sam</b> owes <b>Alice</b> $25.70 from Dinner at Luigi's.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <!-- Priya owes Alice -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md priya">P</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md alice">A</div>
+        <div class="debt-names">
+          <span class="from">Priya</span>
+          <span class="to">owes Alice</span>
+        </div>
+      </div>
+      <div class="debt-amount">$30.07</div>
+    </div>
+    <div class="debt-sentence"><b>Priya</b> owes <b>Alice</b> $30.07 across Dinner at Luigi's &amp; Rooftop drinks.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <!-- Sam owes Ben -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md sam">S</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md ben">B</div>
+        <div class="debt-names">
+          <span class="from">Sam</span>
+          <span class="to">owes Ben</span>
+        </div>
+      </div>
+      <div class="debt-amount">$7.33</div>
+    </div>
+    <div class="debt-sentence"><b>Sam</b> owes <b>Ben</b> $7.33 from the Uber to venue.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <!-- Priya owes Ben -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md priya">P</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md ben">B</div>
+        <div class="debt-names">
+          <span class="from">Priya</span>
+          <span class="to">owes Ben</span>
+        </div>
+      </div>
+      <div class="debt-amount">$7.33</div>
+    </div>
+    <div class="debt-sentence"><b>Priya</b> owes <b>Ben</b> $7.33 from the Uber to venue.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <!-- Sam owes Priya -->
+  <div class="debt-card">
+    <div class="debt-top">
+      <div class="debt-people">
+        <div class="avatar avatar-md sam">S</div>
+        <span class="arrow">→</span>
+        <div class="avatar avatar-md priya">P</div>
+        <div class="debt-names">
+          <span class="from">Sam</span>
+          <span class="to">owes Priya</span>
+        </div>
+      </div>
+      <div class="debt-amount">$21.34</div>
+    </div>
+    <div class="debt-sentence"><b>Sam</b> owes <b>Priya</b> $21.34 from Rooftop drinks.</div>
+    <div class="debt-actions">
+      <button class="btn-remind">🔔 Remind</button>
+      <button class="btn-paid">✓ Mark as paid</button>
+    </div>
+  </div>
+
+  <div class="summary-footer">That's every pair — nothing collapsed, nothing hidden. 🤝</div>
+</div>
