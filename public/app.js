@@ -176,25 +176,48 @@ function renderStep1() {
   }
 }
 
+function computeSharesPreview() {
+  const { people } = serverState;
+  const amount = Number(draft.amount) || 0;
+  const included = people.filter((p) => draft.participants[p].included);
+  const amounts = splitPreview(amount, included.map((p) => draft.participants[p].shares));
+  const previewAmounts = {};
+  included.forEach((p, i) => (previewAmounts[p] = amounts[i]));
+  const totalShares = included.reduce((sum, p) => sum + draft.participants[p].shares, 0);
+  const perShare = totalShares ? amount / totalShares : 0;
+  return { amount, previewAmounts, totalShares, perShare };
+}
+
+// Patches just the amount-dependent numbers in the already-rendered form,
+// instead of a full renderStep2() — a full re-render would replace the
+// focused <input> with a new DOM node on every keystroke, dropping focus
+// mid-typing and scrambling whatever the user types next.
+function updateAmountPreview() {
+  const { people } = serverState;
+  const { amount, previewAmounts, totalShares, perShare } = computeSharesPreview();
+
+  people.forEach((p) => {
+    const row = document.querySelector(`.share-row[data-row="${CSS.escape(p)}"] .share-preview`);
+    if (row) row.textContent = draft.participants[p].included ? money(previewAmounts[p] || 0) : "—";
+  });
+
+  const totalsLabel = document.querySelector(".shares-total span:first-child");
+  if (totalsLabel) {
+    totalsLabel.textContent = `${totalShares} share${totalShares === 1 ? "" : "s"} total · ${money(perShare)} per share`;
+  }
+  const totalsBig = document.querySelector(".shares-total .big");
+  if (totalsBig) totalsBig.textContent = money(amount);
+
+  const saveBtn = document.getElementById("save-expense");
+  if (saveBtn) {
+    saveBtn.disabled = !(amount > 0 && draft.payer && people.some((p) => draft.participants[p].included));
+  }
+}
+
 function renderStep2() {
   const { people, expenses } = serverState;
-
-  const previewAmounts = (() => {
-    const amount = Number(draft.amount) || 0;
-    const included = people.filter((p) => draft.participants[p].included);
-    const amounts = splitPreview(amount, included.map((p) => draft.participants[p].shares));
-    const map = {};
-    included.forEach((p, i) => (map[p] = amounts[i]));
-    return map;
-  })();
-
-  const totalShares = people
-    .filter((p) => draft.participants[p].included)
-    .reduce((sum, p) => sum + draft.participants[p].shares, 0);
-  const perShare = totalShares ? (Number(draft.amount) || 0) / totalShares : 0;
-
-  const canSave =
-    Number(draft.amount) > 0 && draft.payer && people.some((p) => draft.participants[p].included);
+  const { amount, previewAmounts, totalShares, perShare } = computeSharesPreview();
+  const canSave = amount > 0 && draft.payer && people.some((p) => draft.participants[p].included);
 
   app.innerHTML = `
     ${stepChrome(2)}
@@ -287,7 +310,7 @@ function renderStep2() {
 
         <div class="shares-total">
           <span>${totalShares} share${totalShares === 1 ? "" : "s"} total · ${money(perShare)} per share</span>
-          <span class="big">${money(Number(draft.amount) || 0)}</span>
+          <span class="big">${money(amount)}</span>
         </div>
       </div>
     </div>
@@ -308,7 +331,7 @@ function renderStep2() {
   };
   document.getElementById("exp-amount").oninput = (e) => {
     draft.amount = e.target.value;
-    renderStep2();
+    updateAmountPreview();
   };
 
   document.querySelectorAll("[data-payer]").forEach((chip) => {
