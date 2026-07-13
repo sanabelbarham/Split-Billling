@@ -79,7 +79,8 @@ function stepChrome(current) {
   const captions = STEP_LABELS.map((label, i) => {
     const idx = i + 1;
     const cls = idx === current ? "active" : idx < current ? "done" : "";
-    return `<span class="${cls}">${label}</span>`;
+    const goto = idx < current ? ` data-goto-step="${idx}"` : "";
+    return `<span class="${cls}"${goto}>${label}</span>`;
   }).join("");
 
   return `
@@ -132,7 +133,7 @@ function renderStep1() {
     </div>
 
     <div class="nav-row">
-      <button class="btn btn-continue" id="continue-step1" ${people.length < 2 ? "disabled" : ""}>
+      <button class="btn btn-continue" id="continue-step1">
         Continue to expenses →
       </button>
     </div>
@@ -166,14 +167,15 @@ function renderStep1() {
     };
   });
 
-  const continueBtn = document.getElementById("continue-step1");
-  if (!continueBtn.disabled) {
-    continueBtn.onclick = () => {
-      step = 2;
-      resetDraft();
-      render();
-    };
-  }
+  document.getElementById("continue-step1").onclick = () => {
+    if (people.length < 2) {
+      alert("Add at least 2 people before continuing.");
+      return;
+    }
+    step = 2;
+    resetDraft();
+    render();
+  };
 }
 
 function computeSharesPreview() {
@@ -207,17 +209,11 @@ function updateAmountPreview() {
   }
   const totalsBig = document.querySelector(".shares-total .big");
   if (totalsBig) totalsBig.textContent = money(amount);
-
-  const saveBtn = document.getElementById("save-expense");
-  if (saveBtn) {
-    saveBtn.disabled = !(amount > 0 && draft.payer && people.some((p) => draft.participants[p].included));
-  }
 }
 
 function renderStep2() {
   const { people, expenses } = serverState;
   const { amount, previewAmounts, totalShares, perShare } = computeSharesPreview();
-  const canSave = amount > 0 && draft.payer && people.some((p) => draft.participants[p].included);
 
   app.innerHTML = `
     ${stepChrome(2)}
@@ -315,14 +311,18 @@ function renderStep2() {
       </div>
     </div>
 
-    <button class="add-another-btn" id="save-expense" ${canSave ? "" : "disabled"}>+ Save and add another expense</button>
+    <button class="add-another-btn" id="save-expense">+ Save and add another expense</button>
 
     <div class="nav-row">
       <button class="btn btn-back" id="back-step2">Back</button>
-      <button class="btn btn-continue" id="continue-step2" ${expenses.length === 0 ? "disabled" : ""}>Continue to settle up →</button>
+      <button class="btn btn-continue" id="continue-step2">Continue to settle up →</button>
     </div>
     <div class="reassure">
-      ${expenses.length} expense${expenses.length === 1 ? "" : "s"} logged so far. You can edit any of them later.
+      ${
+        expenses.length === 0
+          ? "Log at least one expense to continue."
+          : `${expenses.length} expense${expenses.length === 1 ? "" : "s"} logged so far. You can edit any of them later.`
+      }
     </div>
   `;
 
@@ -370,35 +370,51 @@ function renderStep2() {
     };
   });
 
-  const saveBtn = document.getElementById("save-expense");
-  if (!saveBtn.disabled) {
-    saveBtn.onclick = async () => {
-      const participants = people
-        .filter((p) => draft.participants[p].included)
-        .map((p) => ({ name: p, shares: draft.participants[p].shares }));
-      serverState = await post("/api/expenses", {
-        description: draft.description,
-        payer: draft.payer,
-        amount: Number(draft.amount),
-        participants,
-      });
-      resetDraft();
-      renderStep2();
-    };
-  }
+  document.getElementById("save-expense").onclick = async () => {
+    const amount = Number(draft.amount);
+    if (!(amount > 0)) {
+      alert("You must add an amount before saving this expense.");
+      return;
+    }
+    if (!draft.payer) {
+      alert("Choose who paid before saving this expense.");
+      return;
+    }
+    const participants = people
+      .filter((p) => draft.participants[p].included)
+      .map((p) => ({ name: p, shares: draft.participants[p].shares }));
+    if (participants.length === 0) {
+      alert("Include at least one person to split this expense with.");
+      return;
+    }
+    const result = await post("/api/expenses", {
+      description: draft.description,
+      payer: draft.payer,
+      amount,
+      participants,
+    });
+    if (result.error) {
+      alert(result.error);
+      return;
+    }
+    serverState = result;
+    resetDraft();
+    renderStep2();
+  };
 
   document.getElementById("back-step2").onclick = () => {
     step = 1;
     render();
   };
 
-  const continueBtn = document.getElementById("continue-step2");
-  if (!continueBtn.disabled) {
-    continueBtn.onclick = () => {
-      step = 3;
-      render();
-    };
-  }
+  document.getElementById("continue-step2").onclick = () => {
+    if (expenses.length === 0) {
+      alert("Log at least one expense before continuing.");
+      return;
+    }
+    step = 3;
+    render();
+  };
 }
 
 function renderStep3() {
@@ -478,9 +494,16 @@ function renderStep3() {
 }
 
 function render() {
-  if (step === 1) return renderStep1();
-  if (step === 2) return renderStep2();
-  return renderStep3();
+  if (step === 1) renderStep1();
+  else if (step === 2) renderStep2();
+  else renderStep3();
+
+  document.querySelectorAll("[data-goto-step]").forEach((el) => {
+    el.onclick = () => {
+      step = Number(el.dataset.gotoStep);
+      render();
+    };
+  });
 }
 
 async function refresh() {
