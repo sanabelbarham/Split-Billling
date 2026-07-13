@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bill Splitter — Add Expense</title>
+<style>
+  :root{
+    --bg: #0b1220;
+    --bg-soft: #0f1830;
+    --panel: #121b33;
+    --panel-2: #16213f;
+    --border: #23304f;
+    --border-soft: #1c2846;
+    --text: #eef2fb;
+    --text-dim: #9aa8c7;
+    --text-faint: #6b7999;
+    --accent: #5fe3c4;
+    --accent-dim: #2a5c50;
+    --debit: #ff8fa3;
+    --debit-dim: #5c2a35;
+    --credit: #5fe3c4;
+    --gold: #f2c368;
+    --radius: 14px;
+    --mono: "Consolas", "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(95,227,196,0.08), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, rgba(95,120,227,0.10), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  a{ color:inherit; text-decoration:none; }
+
+  .app{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 28px 80px;
+  }
+
+  /* ---------- Top bar (shared) ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 28px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:17px;
+    letter-spacing: 0.2px;
+  }
+  .brand .mark{
+    width:30px; height:30px;
+    border-radius:8px;
+    background: linear-gradient(135deg, var(--accent), #3aa88e);
+    display:flex; align-items:center; justify-content:center;
+    color:#04231d;
+    font-weight:800;
+    font-size:15px;
+  }
+  .topnav{
+    display:flex;
+    gap:6px;
+    background: var(--panel);
+    border:1px solid var(--border);
+    padding:4px;
+    border-radius:10px;
+  }
+  .topnav a{
+    padding:8px 14px;
+    border-radius:7px;
+    font-size:13.5px;
+    font-weight:600;
+    color: var(--text-dim);
+  }
+  .topnav a.active{
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  .panel{
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  .section-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin: 0 0 14px;
+  }
+  .section-head h2{
+    font-size:15px;
+    margin:0;
+    letter-spacing:0.02em;
+    color: var(--text);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-head .tag{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color: var(--accent);
+    background: rgba(95,227,196,0.10);
+    border:1px solid var(--accent-dim);
+    padding:3px 8px;
+    border-radius:20px;
+  }
+  .section-head .hint{
+    font-size:12.5px;
+    color: var(--text-faint);
+  }
+
+  .avatar-a{ background: var(--gold); }
+  .avatar-b{ background: #8fb8ff; }
+  .avatar-p{ background: var(--credit); }
+  .avatar-s{ background: #c9a4ff; }
+
+  /* ---------- Page-specific: header row ---------- */
+  .page-title-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 22px;
+  }
+  .page-title-row h1{
+    margin:0;
+    font-size: 22px;
+    letter-spacing:-0.01em;
+  }
+  .page-title-row .back{
+    font-size:13px;
+    color: var(--text-faint);
+    font-weight:600;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    padding:8px 12px;
+    border:1px solid var(--border);
+    border-radius:8px;
+  }
+  .page-title-row .back:hover{ color: var(--text); }
+
+  /* ---------- Layout: form + live preview ---------- */
+  .form-layout{
+    display:grid;
+    grid-template-columns: 1.15fr 0.85fr;
+    gap:18px;
+    align-items:start;
+  }
+
+  .panel-inner{ padding: 20px 22px 22px; }
+
+  .field{
+    margin-bottom: 18px;
+  }
+  .field label{
+    display:block;
+    font-size:11.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color: var(--text-faint);
+    margin-bottom:8px;
+  }
+  .field input[type="text"], .field .fake-select{
+    width:100%;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    color: var(--text);
+    padding: 11px 13px;
+    border-radius: 9px;
+    font-size: 14.5px;
+    font-family: var(--sans);
+  }
+  .field input:focus{
+    outline:none;
+    border-color: var(--accent-dim);
+    box-shadow: 0 0 0 3px rgba(95,227,196,0.10);
+  }
+  .amount-input{
+    display:flex;
+    align-items:center;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    padding: 4px 4px 4px 14px;
+  }
+  .amount-input .curr{
+    color: var(--text-faint);
+    font-family: var(--mono);
+    font-size:15px;
+    margin-right:4px;
+  }
+  .amount-input input{
+    border:none;
+    background:transparent;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight:700;
+    padding: 8px 6px;
+    width:100%;
+  }
+  .amount-input input:focus{ outline:none; }
+
+  .two-col{
+    display:grid;
+    grid-template-columns: 1fr 1fr;
+    gap:14px;
+  }
+
+  .paid-by-row{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .paid-chip{
+    display:flex;
+    align-items:center;
+    gap:7px;
+    background: var(--panel-2);
+    border:1px solid var(--border-soft);
+    border-radius: 20px;
+    padding: 6px 12px 6px 6px;
+    font-size:13px;
+    font-weight:600;
+    color: var(--text-dim);
+    cursor:default;
+  }
+  .paid-chip.selected{
+    background: rgba(95,227,196,0.10);
+    border-color: var(--accent-dim);
+    color: var(--text);
+  }
+  .paid-chip .avatar{
+    width:22px;height:22px;
+    border-radius:6px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10px;
+    font-weight:800;
+    color:#071018;
+  }
+  .paid-chip .check{
+    color: var(--accent);
+    font-size:12px;
+    margin-left:2px;
+  }
+
+  /* Weighted-share editor */
+  .share-editor{
+    border: 1px solid var(--border-soft);
+    border-radius: 12px;
+    overflow:hidden;
+  }
+  .share-row{
+    display:grid;
+    grid-template-columns: 1.4fr 1.2fr 0.9fr;
+    align-items:center;
+    gap:14px;
+    padding: 14px 16px;
+    border-bottom:1px solid var(--border-soft);
+    background: var(--panel-2);
+  }
+  .share-row:last-child{ border-bottom:none; }
+  .share-row.head{
+    background: transparent;
+    padding: 4px 16px 8px;
+    border-bottom: none;
+  }
+  .share-row.head span{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color: var(--text-faint);
+  }
+  .person-cell{
+    display:flex;
+    align-items:center;
+    gap:10px;
+  }
+  .person-cell .avatar{
+    width:26px;height:26px;
+    border-radius:7px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:11px;
+    font-weight:800;
+    color:#071018;
+    flex:none;
+  }
+  .person-cell .name{
+    font-size:14px;
+    font-weight:700;
+  }
+  .person-cell .note{
+    display:block;
+    font-size:11px;
+    color: var(--text-faint);
+    font-weight:500;
+  }
+
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap:0;
+    background: var(--panel);
+    border: 1px solid var(--border-soft);
+    border-radius: 9px;
+    width: fit-content;
+  }
+  .stepper button{
+    width:30px; height:30px;
+    border:none;
+    background:transparent;
+    color: var(--text-dim);
+    font-size:15px;
+    cursor:default;
+    font-weight:700;
+  }
+  .stepper button:hover{ color: var(--accent); }
+  .stepper .count{
+    width:34px;
+    text-align:center;
+    font-family: var(--mono);
+    font-weight:700;
+    font-size:14px;
+    color: var(--text);
+    border-left:1px solid var(--border-soft);
+    border-right:1px solid var(--border-soft);
+    padding:0 2px;
+  }
+  .stepper .unit{
+    font-size:10px;
+    color: var(--text-faint);
+    margin-left:8px;
+    text-transform:uppercase;
+    letter-spacing:0.05em;
+  }
+
+  .share-amount{
+    font-family: var(--mono);
+    font-size: 16px;
+    font-weight:700;
+    color: var(--credit);
+    text-align:right;
+  }
+  .share-amount .frac{
+    font-size:11px;
+    color: var(--text-faint);
+    font-weight:500;
+    display:block;
+    text-align:right;
+    margin-top:2px;
+  }
+
+  .btn-row{
+    display:flex;
+    justify-content:flex-end;
+    gap:10px;
+    margin-top: 22px;
+  }
+  .btn{
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight:700;
+    border: 1px solid var(--border);
+    cursor:default;
+  }
+  .btn.ghost{
+    background: transparent;
+    color: var(--text-dim);
+  }
+  .btn.primary{
+    background: linear-gradient(135deg, var(--accent), #3aa88e);
+    color: #04231d;
+    border: none;
+  }
+
+  /* Live preview panel */
+  .preview-total{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    padding: 18px 20px;
+    background: var(--panel-2);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .preview-total .lbl{
+    font-size:12px;
+    color: var(--text-faint);
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+  .preview-total .val{
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight:800;
+  }
+
+  .preview-list{
+    list-style:none;
+    margin:0;
+    padding: 6px 20px 4px;
+  }
+  .preview-list li{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .preview-list li:last-child{ border-bottom:none; }
+  .preview-list .who{
+    display:flex;
+    align-items:center;
+    gap:9px;
+    font-size:13.5px;
+    font-weight:600;
+    color: var(--text);
+  }
+  .preview-list .who .avatar{
+    width:24px;height:24px;
+    border-radius:7px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:10.5px;
+    font-weight:800;
+    color:#071018;
+  }
+  .preview-list .who .tag-shares{
+    font-size:10.5px;
+    color: var(--text-faint);
+    font-weight:600;
+    background: var(--panel-2);
+    border:1px solid var(--border-soft);
+    padding:1px 7px;
+    border-radius:20px;
+    margin-left:2px;
+  }
+  .preview-list .amt{
+    font-family: var(--mono);
+    font-weight:700;
+    font-size:14.5px;
+  }
+
+  .preview-bar-wrap{
+    padding: 4px 20px 20px;
+  }
+  .preview-bar{
+    display:flex;
+    height: 10px;
+    border-radius: 6px;
+    overflow:hidden;
+    background: var(--panel-2);
+    border: 1px solid var(--border-soft);
+  }
+  .preview-bar span{ height:100%; }
+  .bar-a{ background: var(--gold); }
+  .bar-b{ background: #8fb8ff; }
+  .bar-p{ background: var(--credit); }
+  .bar-s{ background: #c9a4ff; }
+
+  .preview-footnote{
+    padding: 0 20px 18px;
+    font-size:11.5px;
+    color: var(--text-faint);
+    line-height:1.5;
+  }
+  .preview-footnote b{ color: var(--text-dim); }
+
+  @media (max-width: 900px){
+    .form-layout{ grid-template-columns: 1fr; }
+    .two-col{ grid-template-columns: 1fr; }
+    .share-row{ grid-template-columns: 1.2fr 1fr 0.8fr; gap:8px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">B</span>
+      Bill Splitter
+    </div>
+    <nav class="topnav">
+      <a href="dashboard.html">Dashboard</a>
+      <a class="active" href="add-expense.html">Add expense</a>
+      <a href="person-detail.html">Priya</a>
+    </nav>
+  </div>
+
+  <div class="page-title-row">
+    <h1>Add expense</h1>
+    <a class="back" href="dashboard.html">&larr; Back to dashboard</a>
+  </div>
+
+  <div class="form-layout">
+
+    <div class="panel">
+      <div class="panel-inner">
+
+        <div class="field">
+          <label>Description</label>
+          <input type="text" value="Dinner at Luigi's" readonly>
+        </div>
+
+        <div class="two-col">
+          <div class="field">
+            <label>Amount</label>
+            <div class="amount-input">
+              <span class="curr">$</span>
+              <input type="text" value="128.50" readonly>
+            </div>
+          </div>
+          <div class="field">
+            <label>Paid by</label>
+            <div class="paid-by-row" style="margin-top:11px;">
+              <span class="paid-chip selected"><span class="avatar avatar-a">A</span>Alice<span class="check">&#10003;</span></span>
+              <span class="paid-chip"><span class="avatar avatar-b">B</span>Ben</span>
+              <span class="paid-chip"><span class="avatar avatar-p">P</span>Priya</span>
+              <span class="paid-chip"><span class="avatar avatar-s">S</span>Sam</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-head" style="margin-top:8px;">
+          <h2>Split by weighted shares <span class="tag">Editable</span></h2>
+          <span class="hint">Priya ordered the wine — give her 2 shares</span>
+        </div>
+
+        <div class="share-editor">
+          <div class="share-row head">
+            <span>Person</span>
+            <span>Shares</span>
+            <span style="text-align:right;">Owes</span>
+          </div>
+          <div class="share-row">
+            <div class="person-cell">
+              <span class="avatar avatar-a">A</span>
+              <span>
+                <span class="name">Alice</span>
+                <span class="note">1 share · standard</span>
+              </span>
+            </div>
+            <div class="stepper">
+              <button>&minus;</button>
+              <span class="count">1</span>
+              <button>&plus;</button>
+            </div>
+            <div class="share-amount">$25.70<span class="frac">1 &times; $25.70</span></div>
+          </div>
+          <div class="share-row">
+            <div class="person-cell">
+              <span class="avatar avatar-b">B</span>
+              <span>
+                <span class="name">Ben</span>
+                <span class="note">1 share · standard</span>
+              </span>
+            </div>
+            <div class="stepper">
+              <button>&minus;</button>
+              <span class="count">1</span>
+              <button>&plus;</button>
+            </div>
+            <div class="share-amount">$25.70<span class="frac">1 &times; $25.70</span></div>
+          </div>
+          <div class="share-row">
+            <div class="person-cell">
+              <span class="avatar avatar-p">P</span>
+              <span>
+                <span class="name">Priya</span>
+                <span class="note">2 shares · ordered the wine</span>
+              </span>
+            </div>
+            <div class="stepper">
+              <button>&minus;</button>
+              <span class="count">2</span>
+              <button>&plus;</button>
+            </div>
+            <div class="share-amount">$51.40<span class="frac">2 &times; $25.70</span></div>
+          </div>
+          <div class="share-row">
+            <div class="person-cell">
+              <span class="avatar avatar-s">S</span>
+              <span>
+                <span class="name">Sam</span>
+                <span class="note">1 share · standard</span>
+              </span>
+            </div>
+            <div class="stepper">
+              <button>&minus;</button>
+              <span class="count">1</span>
+              <button>&plus;</button>
+            </div>
+            <div class="share-amount">$25.70<span class="frac">1 &times; $25.70</span></div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <span class="btn ghost">Cancel</span>
+          <span class="btn primary">Save expense</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="preview-total">
+        <span class="lbl">Live preview total</span>
+        <span class="val">$128.50</span>
+      </div>
+      <div class="preview-bar-wrap">
+        <div class="preview-bar">
+          <span class="bar-a" style="width:20%"></span>
+          <span class="bar-b" style="width:20%"></span>
+          <span class="bar-p" style="width:40%"></span>
+          <span class="bar-s" style="width:20%"></span>
+        </div>
+      </div>
+      <ul class="preview-list">
+        <li>
+          <span class="who"><span class="avatar avatar-a">A</span>Alice <span class="tag-shares">1 share</span></span>
+          <span class="amt">$25.70</span>
+        </li>
+        <li>
+          <span class="who"><span class="avatar avatar-b">B</span>Ben <span class="tag-shares">1 share</span></span>
+          <span class="amt">$25.70</span>
+        </li>
+        <li>
+          <span class="who"><span class="avatar avatar-p">P</span>Priya <span class="tag-shares">2 shares</span></span>
+          <span class="amt">$51.40</span>
+        </li>
+        <li>
+          <span class="who"><span class="avatar avatar-s">S</span>Sam <span class="tag-shares">1 share</span></span>
+          <span class="amt">$25.70</span>
+        </li>
+      </ul>
+      <div class="preview-footnote">
+        <b>5 total shares</b> at $25.70/share &middot; Alice paid, so the other three
+        amounts above will each become a new debt owed <b>to Alice</b> on the settle-up ledger.
+      </div>
+    </div>
+
+  </div>
+
+</div>
+</body>
+</html>

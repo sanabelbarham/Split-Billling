@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bill Splitter — Step 2: Log an Expense</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  :root {
+    --cream: #fbf6ee;
+    --card: #ffffff;
+    --ink: #2c2a26;
+    --ink-soft: #746e63;
+    --coral: #ff7a5c;
+    --coral-dark: #e85f40;
+    --teal: #2fa89b;
+    --teal-soft: #e3f4f1;
+    --line: #ece4d6;
+    --shadow: 0 8px 24px rgba(60, 45, 20, 0.08);
+    --radius-lg: 28px;
+    --radius-md: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background: linear-gradient(180deg, #fef9f2 0%, var(--cream) 240px);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px 60px;
+  }
+
+  .phone {
+    width: 100%;
+    max-width: 460px;
+  }
+
+  /* Top bar / progress */
+  .topbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-weight: 800;
+    font-size: 15px;
+    color: var(--coral-dark);
+    letter-spacing: 0.2px;
+  }
+
+  .brand .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--coral);
+    display: inline-block;
+  }
+
+  .step-label {
+    margin-left: auto;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 6px 12px;
+    border-radius: 999px;
+  }
+
+  .progress-track {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .progress-seg {
+    flex: 1;
+    height: 8px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .progress-seg.filled { background: var(--coral); }
+  .progress-seg.current {
+    background: var(--line);
+  }
+  .progress-seg.current::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 55%;
+    background: var(--coral);
+    border-radius: 999px;
+  }
+
+  .steps-caption {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 32px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .steps-caption span.active { color: var(--coral-dark); }
+  .steps-caption span.done { color: var(--teal); }
+
+  /* Header */
+  .hero { margin-bottom: 22px; }
+  .hero-icon {
+    width: 56px;
+    height: 56px;
+    border-radius: 18px;
+    background: var(--teal-soft);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    margin-bottom: 16px;
+  }
+  h1 { font-size: 26px; margin: 0 0 8px; letter-spacing: -0.3px; }
+  .hero p { margin: 0; color: var(--ink-soft); font-size: 15px; line-height: 1.5; }
+
+  .section-label {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--ink-soft);
+    margin: 0 4px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .count-pill {
+    background: var(--teal-soft);
+    color: var(--teal);
+    font-weight: 800;
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+
+  /* Already-added expenses list */
+  .expense-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 26px;
+  }
+
+  .expense-mini {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 2px 6px rgba(60,45,20,0.04);
+  }
+
+  .expense-mini .icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 19px;
+    flex-shrink: 0;
+    background: var(--teal-soft);
+  }
+
+  .expense-mini .info { flex: 1; min-width: 0; }
+  .expense-mini .title { font-weight: 700; font-size: 14.5px; }
+  .expense-mini .sub { font-size: 12px; color: var(--ink-soft); margin-top: 1px; }
+  .expense-mini .amt { font-weight: 800; font-size: 15px; white-space: nowrap; }
+
+  .add-another-btn {
+    width: 100%;
+    background: none;
+    border: 1.5px dashed #d9cfba;
+    border-radius: var(--radius-md);
+    padding: 12px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    cursor: pointer;
+    margin-bottom: 30px;
+  }
+
+  /* Form card */
+  .form-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    margin-bottom: 22px;
+  }
+
+  .form-card .form-title {
+    font-weight: 800;
+    font-size: 15px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .form-card .form-title .new-badge {
+    background: var(--coral);
+    color: #fff;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+
+  .field input[type="text"] {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    background: #fdfaf4;
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    font-size: 15.5px;
+    color: var(--ink);
+    outline: none;
+  }
+  .field input[type="text"]:focus { border-color: var(--coral); background: #fff; }
+
+  .amount-input-wrap {
+    position: relative;
+  }
+  .amount-input-wrap .currency {
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--coral-dark);
+  }
+  .amount-input-wrap input {
+    width: 100%;
+    border: 1.5px solid var(--line);
+    background: #fdfaf4;
+    border-radius: var(--radius-sm);
+    padding: 16px 16px 16px 34px;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--ink);
+    outline: none;
+  }
+  .amount-input-wrap input:focus { border-color: var(--coral); background: #fff; }
+
+  /* Payer selector */
+  .payer-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .payer-chip {
+    border: 1.5px solid var(--line);
+    background: #fdfaf4;
+    border-radius: var(--radius-sm);
+    padding: 12px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+  .payer-chip .avatar {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 13px;
+    color: #fff;
+  }
+  .avatar.a { background: #ff7a5c; }
+  .avatar.b { background: #2fa89b; }
+  .avatar.p { background: #a875e0; }
+  .avatar.s { background: #f2b544; }
+
+  .payer-chip.selected {
+    border-color: var(--coral);
+    background: #fff3ee;
+    color: var(--coral-dark);
+    box-shadow: 0 3px 10px rgba(255,122,92,0.2);
+  }
+
+  /* Shares editor */
+  .shares-intro {
+    font-size: 13px;
+    color: var(--ink-soft);
+    margin-bottom: 14px;
+    line-height: 1.5;
+  }
+  .shares-intro strong { color: var(--ink); }
+
+  .share-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border: 1.5px solid var(--line);
+    border-radius: var(--radius-md);
+    margin-bottom: 10px;
+    background: #fdfaf4;
+  }
+  .share-row.emph {
+    border-color: #d9b6ee;
+    background: #faf3ff;
+  }
+
+  .share-row .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 14px;
+    color: #fff;
+    flex-shrink: 0;
+  }
+
+  .share-row .name-block { flex: 1; min-width: 0; }
+  .share-row .name { font-weight: 700; font-size: 14.5px; }
+  .share-row .note { font-size: 11.5px; color: var(--ink-soft); margin-top: 1px; }
+
+  .stepper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 4px;
+  }
+  .stepper button {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: var(--cream);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .stepper .val {
+    width: 22px;
+    text-align: center;
+    font-weight: 800;
+    font-size: 14px;
+  }
+
+  .share-preview {
+    min-width: 66px;
+    text-align: right;
+    font-weight: 800;
+    font-size: 15.5px;
+    color: var(--teal);
+  }
+
+  .shares-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 4px;
+    padding: 12px 14px;
+    background: var(--teal-soft);
+    border-radius: var(--radius-sm);
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1f6f65;
+  }
+  .shares-total .big { font-size: 15.5px; }
+
+  /* Nav buttons */
+  .nav-row { display: flex; gap: 12px; margin-top: 24px; }
+
+  .btn {
+    flex: 1;
+    padding: 16px;
+    border-radius: 999px;
+    font-size: 16px;
+    font-weight: 800;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .btn-back {
+    background: var(--card);
+    color: var(--ink-soft);
+    border: 1.5px solid var(--line);
+    flex: 0 0 92px;
+  }
+
+  .btn-continue {
+    background: var(--coral);
+    color: #fff;
+    box-shadow: 0 10px 22px rgba(255, 122, 92, 0.38);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .reassure { text-align: center; font-size: 12.5px; color: var(--ink-soft); margin-top: 16px; }
+</style>
+</head>
+<body>
+  <div class="phone">
+    <div class="topbar">
+      <div class="brand"><span class="dot"></span> Bill Splitter</div>
+      <div class="step-label">Step 2 of 3</div>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-seg filled"></div>
+      <div class="progress-seg current"></div>
+      <div class="progress-seg"></div>
+    </div>
+    <div class="steps-caption">
+      <span class="done">People</span>
+      <span class="active">Expenses</span>
+      <span>Settle up</span>
+    </div>
+
+    <div class="hero">
+      <div class="hero-icon">🧾</div>
+      <h1>Log an expense</h1>
+      <p>Enter what was paid and split it by shares — give someone extra shares if they ordered more.</p>
+    </div>
+
+    <div class="section-label">
+      Already added
+      <span class="count-pill">2 expenses</span>
+    </div>
+
+    <div class="expense-list">
+      <div class="expense-mini">
+        <div class="icon">🚕</div>
+        <div class="info">
+          <div class="title">Uber to venue</div>
+          <div class="sub">Paid by Ben · split 3 ways</div>
+        </div>
+        <div class="amt">$22.00</div>
+      </div>
+      <div class="expense-mini">
+        <div class="icon">🍹</div>
+        <div class="info">
+          <div class="title">Rooftop drinks</div>
+          <div class="sub">Paid by Priya · split 3 ways</div>
+        </div>
+        <div class="amt">$64.00</div>
+      </div>
+    </div>
+
+    <div class="form-card">
+      <div class="form-title">
+        <span class="new-badge">Adding now</span>
+        New expense
+      </div>
+
+      <div class="field">
+        <label>What was it for?</label>
+        <input type="text" value="Dinner at Luigi's" />
+      </div>
+
+      <div class="field">
+        <label>Amount</label>
+        <div class="amount-input-wrap">
+          <span class="currency">$</span>
+          <input type="text" value="128.50" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Who paid?</label>
+        <div class="payer-grid">
+          <div class="payer-chip selected">
+            <div class="avatar a">A</div>
+            Alice
+          </div>
+          <div class="payer-chip">
+            <div class="avatar b">B</div>
+            Ben
+          </div>
+          <div class="payer-chip">
+            <div class="avatar p">P</div>
+            Priya
+          </div>
+          <div class="payer-chip">
+            <div class="avatar s">S</div>
+            Sam
+          </div>
+        </div>
+      </div>
+
+      <div class="field" style="margin-bottom: 6px;">
+        <label>Split by shares</label>
+        <div class="shares-intro">
+          Give someone more shares if they had a bigger portion. <strong>Priya ordered the wine</strong>, so she gets 2 shares while everyone else gets 1.
+        </div>
+
+        <div class="share-row">
+          <div class="avatar a">A</div>
+          <div class="name-block">
+            <div class="name">Alice</div>
+            <div class="note">1 share</div>
+          </div>
+          <div class="stepper">
+            <button aria-label="Decrease Alice shares">–</button>
+            <span class="val">1</span>
+            <button aria-label="Increase Alice shares">+</button>
+          </div>
+          <div class="share-preview">$25.70</div>
+        </div>
+
+        <div class="share-row">
+          <div class="avatar b">B</div>
+          <div class="name-block">
+            <div class="name">Ben</div>
+            <div class="note">1 share</div>
+          </div>
+          <div class="stepper">
+            <button aria-label="Decrease Ben shares">–</button>
+            <span class="val">1</span>
+            <button aria-label="Increase Ben shares">+</button>
+          </div>
+          <div class="share-preview">$25.70</div>
+        </div>
+
+        <div class="share-row emph">
+          <div class="avatar p">P</div>
+          <div class="name-block">
+            <div class="name">Priya</div>
+            <div class="note">2 shares · ordered the wine 🍷</div>
+          </div>
+          <div class="stepper">
+            <button aria-label="Decrease Priya shares">–</button>
+            <span class="val">2</span>
+            <button aria-label="Increase Priya shares">+</button>
+          </div>
+          <div class="share-preview">$51.40</div>
+        </div>
+
+        <div class="share-row">
+          <div class="avatar s">S</div>
+          <div class="name-block">
+            <div class="name">Sam</div>
+            <div class="note">1 share</div>
+          </div>
+          <div class="stepper">
+            <button aria-label="Decrease Sam shares">–</button>
+            <span class="val">1</span>
+            <button aria-label="Increase Sam shares">+</button>
+          </div>
+          <div class="share-preview">$25.70</div>
+        </div>
+
+        <div class="shares-total">
+          <span>5 shares total · $25.70 per share</span>
+          <span class="big">$128.50</span>
+        </div>
+      </div>
+    </div>
+
+    <button class="add-another-btn">+ Save and add another expense</button>
+
+    <div class="nav-row">
+      <button class="btn btn-back">Back</button>
+      <button class="btn btn-continue">Continue to settle up →</button>
+    </div>
+    <div class="reassure">3 expenses logged so far. You can edit any of them later.</div>
+  </div>
+</body>
+</html>

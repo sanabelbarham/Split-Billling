@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bill Splitter — Dashboard</title>
+<style>
+  :root{
+    --bg: #0b1220;
+    --bg-soft: #0f1830;
+    --panel: #121b33;
+    --panel-2: #16213f;
+    --border: #23304f;
+    --border-soft: #1c2846;
+    --text: #eef2fb;
+    --text-dim: #9aa8c7;
+    --text-faint: #6b7999;
+    --accent: #5fe3c4;
+    --accent-dim: #2a5c50;
+    --debit: #ff8fa3;
+    --debit-dim: #5c2a35;
+    --credit: #5fe3c4;
+    --gold: #f2c368;
+    --radius: 14px;
+    --mono: "Consolas", "SFMono-Regular", "Cascadia Code", Menlo, monospace;
+    --sans: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background:
+      radial-gradient(1200px 600px at 85% -10%, rgba(95,227,196,0.08), transparent 60%),
+      radial-gradient(900px 500px at 0% 0%, rgba(95,120,227,0.10), transparent 55%),
+      var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+  }
+
+  a{ color:inherit; text-decoration:none; }
+
+  .app{
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 28px 28px 80px;
+  }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom: 28px;
+  }
+  .brand{
+    display:flex;
+    align-items:center;
+    gap:10px;
+    font-weight:700;
+    font-size:17px;
+    letter-spacing: 0.2px;
+  }
+  .brand .mark{
+    width:30px; height:30px;
+    border-radius:8px;
+    background: linear-gradient(135deg, var(--accent), #3aa88e);
+    display:flex; align-items:center; justify-content:center;
+    color:#04231d;
+    font-weight:800;
+    font-size:15px;
+  }
+  .topnav{
+    display:flex;
+    gap:6px;
+    background: var(--panel);
+    border:1px solid var(--border);
+    padding:4px;
+    border-radius:10px;
+  }
+  .topnav a{
+    padding:8px 14px;
+    border-radius:7px;
+    font-size:13.5px;
+    font-weight:600;
+    color: var(--text-dim);
+  }
+  .topnav a.active{
+    background: var(--panel-2);
+    color: var(--text);
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+
+  /* ---------- KPI strip ---------- */
+  .kpis{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:14px;
+    margin-bottom: 22px;
+  }
+  .kpi{
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    padding:16px 18px;
+  }
+  .kpi .label{
+    font-size:11.5px;
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    color: var(--text-faint);
+    font-weight:700;
+    margin-bottom:8px;
+  }
+  .kpi .value{
+    font-family: var(--mono);
+    font-size: 24px;
+    font-weight:700;
+    letter-spacing: -0.02em;
+  }
+  .kpi .value.pos{ color: var(--credit); }
+  .kpi .value.neg{ color: var(--debit); }
+  .kpi .sub{
+    margin-top:4px;
+    font-size:12px;
+    color: var(--text-faint);
+  }
+
+  /* ---------- Section header ---------- */
+  .section-head{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    margin: 30px 0 14px;
+  }
+  .section-head h2{
+    font-size:15px;
+    margin:0;
+    letter-spacing:0.02em;
+    color: var(--text);
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-head .tag{
+    font-size:10.5px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.07em;
+    color: var(--accent);
+    background: rgba(95,227,196,0.10);
+    border:1px solid var(--accent-dim);
+    padding:3px 8px;
+    border-radius:20px;
+  }
+  .section-head .hint{
+    font-size:12.5px;
+    color: var(--text-faint);
+  }
+
+  /* ---------- Main grid: matrix + side ledger ---------- */
+  .ledger-layout{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr;
+    gap:18px;
+    align-items:start;
+  }
+
+  .panel{
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    overflow:hidden;
+  }
+  .panel-inner{ padding: 18px 20px 20px; }
+
+  /* Matrix */
+  .matrix-wrap{ overflow-x:auto; }
+  table.matrix{
+    border-collapse: collapse;
+    width:100%;
+    min-width: 460px;
+  }
+  table.matrix th, table.matrix td{
+    text-align:center;
+    padding: 10px 8px;
+    font-size: 13px;
+  }
+  table.matrix thead th{
+    color: var(--text-faint);
+    font-weight:700;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    border-bottom:1px solid var(--border-soft);
+    padding-bottom:10px;
+  }
+  table.matrix thead th:first-child{ text-align:left; }
+  table.matrix tbody th{
+    text-align:left;
+    color: var(--text);
+    font-weight:700;
+    font-size:13px;
+    padding-left:2px;
+    white-space:nowrap;
+  }
+  table.matrix tbody th .avatar{
+    display:inline-flex;
+    width:22px;height:22px;
+    border-radius:6px;
+    align-items:center;
+    justify-content:center;
+    font-size:10.5px;
+    font-weight:800;
+    color:#071018;
+    margin-right:8px;
+    vertical-align:middle;
+  }
+  table.matrix td{
+    font-family: var(--mono);
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border-soft);
+  }
+  table.matrix tbody tr:last-child td,
+  table.matrix tbody tr:last-child th{ border-bottom:none; }
+  table.matrix td.diag{
+    color: var(--text-faint);
+    opacity:0.35;
+  }
+  table.matrix td.owes{
+    color: var(--debit);
+    font-weight:700;
+    background: rgba(255,143,163,0.06);
+  }
+  table.matrix td.owed{
+    color: var(--credit);
+    font-weight:700;
+    background: rgba(95,227,196,0.05);
+  }
+  .row-label{ display:flex; align-items:center; }
+
+  .matrix-legend{
+    display:flex;
+    gap:18px;
+    margin-top:14px;
+    padding-top:14px;
+    border-top:1px solid var(--border-soft);
+    font-size:11.5px;
+    color: var(--text-faint);
+  }
+  .matrix-legend span{ display:flex; align-items:center; gap:6px; }
+  .swatch{ width:10px; height:10px; border-radius:3px; display:inline-block; }
+  .swatch.debit{ background: var(--debit); }
+  .swatch.credit{ background: var(--credit); }
+
+  /* Debts list panel */
+  .debts-list{
+    list-style:none;
+    margin:0; padding:0;
+    display:flex;
+    flex-direction:column;
+    gap:0;
+  }
+  .debts-list li{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding: 12px 2px;
+    border-bottom: 1px solid var(--border-soft);
+  }
+  .debts-list li:last-child{ border-bottom:none; }
+  .debt-parties{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-size:13.5px;
+    font-weight:600;
+  }
+  .debt-parties .who{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+  }
+  .pill{
+    width:20px;height:20px;
+    border-radius:6px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:9.5px;
+    font-weight:800;
+    color:#071018;
+  }
+  .arrow{ color: var(--text-faint); font-size:12px; }
+  .debt-amount{
+    font-family: var(--mono);
+    font-weight:700;
+    font-size:14.5px;
+    color: var(--debit);
+    background: rgba(255,143,163,0.08);
+    border: 1px solid rgba(255,143,163,0.18);
+    padding:4px 10px;
+    border-radius:8px;
+    white-space:nowrap;
+  }
+
+  .avatar-a{ background: var(--gold); }
+  .avatar-b{ background: #8fb8ff; }
+  .avatar-p{ background: var(--credit); }
+  .avatar-s{ background: #c9a4ff; }
+
+  /* ---------- Expenses (secondary) ---------- */
+  .expenses-strip{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap:14px;
+  }
+  .expense-card{
+    background: var(--panel);
+    border:1px solid var(--border);
+    border-radius: var(--radius);
+    padding:16px 16px 14px;
+  }
+  .expense-card .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-start;
+    margin-bottom:10px;
+  }
+  .expense-card h3{
+    margin:0;
+    font-size:14px;
+    font-weight:700;
+    color:var(--text);
+  }
+  .expense-card .amt{
+    font-family: var(--mono);
+    font-size:16px;
+    font-weight:700;
+    color: var(--text);
+    white-space:nowrap;
+    margin-left:10px;
+  }
+  .expense-card .meta{
+    font-size:12px;
+    color: var(--text-faint);
+    margin-bottom:12px;
+  }
+  .expense-card .meta b{ color: var(--text-dim); font-weight:600; }
+  .split-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+  }
+  .chip{
+    display:flex;
+    align-items:center;
+    gap:5px;
+    background: var(--panel-2);
+    border:1px solid var(--border-soft);
+    border-radius:20px;
+    padding:3px 9px 3px 4px;
+    font-size:11px;
+    color: var(--text-dim);
+  }
+  .chip .avatar{
+    width:16px;height:16px;
+    border-radius:5px;
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    font-size:8px;
+    font-weight:800;
+    color:#071018;
+  }
+  .chip .shares{
+    color: var(--text-faint);
+    font-size:10px;
+  }
+  .chip b{ font-family: var(--mono); color: var(--text); font-weight:700; }
+
+  footer.note{
+    margin-top:26px;
+    font-size:11.5px;
+    color: var(--text-faint);
+    text-align:center;
+  }
+
+  @media (max-width: 900px){
+    .ledger-layout{ grid-template-columns: 1fr; }
+    .kpis{ grid-template-columns: 1fr 1fr; }
+    .expenses-strip{ grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="topbar">
+    <div class="brand">
+      <span class="mark">B</span>
+      Bill Splitter
+    </div>
+    <nav class="topnav">
+      <a class="active" href="dashboard.html">Dashboard</a>
+      <a href="add-expense.html">Add expense</a>
+      <a href="person-detail.html">Priya</a>
+    </nav>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Total spent</div>
+      <div class="value">$214.50</div>
+      <div class="sub">across 3 expenses</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Outstanding</div>
+      <div class="value">$117.77</div>
+      <div class="sub">sum of 6 open balances</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Alice net position</div>
+      <div class="value pos">+$81.47</div>
+      <div class="sub">is owed, overall</div>
+    </div>
+    <div class="kpi">
+      <div class="label">Sam net position</div>
+      <div class="value neg">−$54.38</div>
+      <div class="sub">owes, overall</div>
+    </div>
+  </div>
+
+  <div class="section-head">
+    <h2>Settle-up ledger <span class="tag">Live</span></h2>
+    <span class="hint">Full pairwise balances — row owes column</span>
+  </div>
+
+  <div class="ledger-layout">
+
+    <div class="panel">
+      <div class="panel-inner">
+        <div class="matrix-wrap">
+          <table class="matrix">
+            <thead>
+              <tr>
+                <th>Row owes Column →</th>
+                <th>Alice</th>
+                <th>Ben</th>
+                <th>Priya</th>
+                <th>Sam</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th><span class="row-label"><span class="avatar avatar-a">A</span>Alice</span></th>
+                <td class="diag">—</td>
+                <td>$0.00</td>
+                <td>$0.00</td>
+                <td>$0.00</td>
+              </tr>
+              <tr>
+                <th><span class="row-label"><span class="avatar avatar-b">B</span>Ben</span></th>
+                <td class="owes">$25.70</td>
+                <td class="diag">—</td>
+                <td>$0.00</td>
+                <td>$0.00</td>
+              </tr>
+              <tr>
+                <th><span class="row-label"><span class="avatar avatar-p">P</span>Priya</span></th>
+                <td class="owes">$30.07</td>
+                <td class="owes">$7.33</td>
+                <td class="diag">—</td>
+                <td>$0.00</td>
+              </tr>
+              <tr>
+                <th><span class="row-label"><span class="avatar avatar-s">S</span>Sam</span></th>
+                <td class="owes">$25.70</td>
+                <td class="owes">$7.33</td>
+                <td class="owes">$21.34</td>
+                <td class="diag">—</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="matrix-legend">
+          <span><span class="swatch debit"></span> row owes column</span>
+          <span><span class="swatch credit"></span> settled / not applicable</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="panel-inner">
+        <ul class="debts-list">
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-b">B</span>Ben</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-a">A</span>Alice</span>
+            </span>
+            <span class="debt-amount">$25.70</span>
+          </li>
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-s">S</span>Sam</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-a">A</span>Alice</span>
+            </span>
+            <span class="debt-amount">$25.70</span>
+          </li>
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-p">P</span>Priya</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-a">A</span>Alice</span>
+            </span>
+            <span class="debt-amount">$30.07</span>
+          </li>
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-s">S</span>Sam</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-b">B</span>Ben</span>
+            </span>
+            <span class="debt-amount">$7.33</span>
+          </li>
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-p">P</span>Priya</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-b">B</span>Ben</span>
+            </span>
+            <span class="debt-amount">$7.33</span>
+          </li>
+          <li>
+            <span class="debt-parties">
+              <span class="who"><span class="pill avatar-s">S</span>Sam</span>
+              <span class="arrow">owes</span>
+              <span class="who"><span class="pill avatar-p">P</span>Priya</span>
+            </span>
+            <span class="debt-amount">$21.34</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="section-head">
+    <h2>Recent activity</h2>
+    <span class="hint">3 expenses — secondary detail</span>
+  </div>
+
+  <div class="expenses-strip">
+    <div class="expense-card">
+      <div class="top">
+        <h3>Dinner at Luigi's</h3>
+        <span class="amt">$128.50</span>
+      </div>
+      <div class="meta">Paid by <b>Alice</b> · weighted shares</div>
+      <div class="split-row">
+        <span class="chip"><span class="avatar avatar-a">A</span>Alice <span class="shares">1sh</span> <b>$25.70</b></span>
+        <span class="chip"><span class="avatar avatar-b">B</span>Ben <span class="shares">1sh</span> <b>$25.70</b></span>
+        <span class="chip"><span class="avatar avatar-p">P</span>Priya <span class="shares">2sh</span> <b>$51.40</b></span>
+        <span class="chip"><span class="avatar avatar-s">S</span>Sam <span class="shares">1sh</span> <b>$25.70</b></span>
+      </div>
+    </div>
+
+    <div class="expense-card">
+      <div class="top">
+        <h3>Uber to venue</h3>
+        <span class="amt">$22.00</span>
+      </div>
+      <div class="meta">Paid by <b>Ben</b> · equal split, 3 people</div>
+      <div class="split-row">
+        <span class="chip"><span class="avatar avatar-b">B</span>Ben <b>$7.33</b></span>
+        <span class="chip"><span class="avatar avatar-p">P</span>Priya <b>$7.33</b></span>
+        <span class="chip"><span class="avatar avatar-s">S</span>Sam <b>$7.34</b></span>
+      </div>
+    </div>
+
+    <div class="expense-card">
+      <div class="top">
+        <h3>Rooftop drinks</h3>
+        <span class="amt">$64.00</span>
+      </div>
+      <div class="meta">Paid by <b>Priya</b> · equal split, 3 people</div>
+      <div class="split-row">
+        <span class="chip"><span class="avatar avatar-a">A</span>Alice <b>$21.33</b></span>
+        <span class="chip"><span class="avatar avatar-p">P</span>Priya <b>$21.33</b></span>
+        <span class="chip"><span class="avatar avatar-s">S</span>Sam <b>$21.34</b></span>
+      </div>
+    </div>
+  </div>
+
+  <footer class="note">Bill Splitter · single currency · full pairwise ledger, no debt simplification</footer>
+
+</div>
+</body>
+</html>

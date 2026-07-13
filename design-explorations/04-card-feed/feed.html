@@ -1,0 +1,518 @@
+<title>Bill Splitter — Feed</title>
+<style>
+  :root {
+    --cream: #fff8f0;
+    --cream-deep: #fff1e2;
+    --ink: #3a2e2a;
+    --ink-soft: #8a7a72;
+    --card: #ffffff;
+    --line: #f1e4d8;
+
+    --alice: #ff6b6b;
+    --alice-soft: #ffe3e0;
+    --ben: #17b3a3;
+    --ben-soft: #d9f6f1;
+    --priya: #ff9f43;
+    --priya-soft: #ffedd9;
+    --sam: #6c63ff;
+    --sam-soft: #e6e3ff;
+
+    --shadow: 0 10px 30px -12px rgba(58, 46, 42, 0.18);
+    --shadow-sm: 0 4px 14px -6px rgba(58, 46, 42, 0.14);
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background:
+      radial-gradient(circle at 10% 0%, #ffe9d6 0%, transparent 45%),
+      radial-gradient(circle at 90% 10%, #e3f7f2 0%, transparent 40%),
+      var(--cream);
+    font-family: -apple-system, "Segoe UI", system-ui, Roboto, sans-serif;
+    color: var(--ink);
+    display: flex;
+    justify-content: center;
+    padding: 28px 16px 120px;
+  }
+
+  .phone {
+    width: 100%;
+    max-width: 440px;
+  }
+
+  /* ---- Header ---- */
+  .app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .app-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .app-title .mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--alice), var(--priya));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .app-title h1 {
+    font-size: 20px;
+    margin: 0;
+    letter-spacing: -0.02em;
+    font-weight: 800;
+  }
+
+  .app-title .sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: var(--shadow-sm);
+    font-size: 16px;
+  }
+
+  /* ---- People row ---- */
+  .people-row {
+    background: var(--card);
+    border-radius: 22px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    box-shadow: var(--shadow-sm);
+    margin-bottom: 22px;
+    overflow-x: auto;
+  }
+
+  .person-chip {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .person-chip .name {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .avatar {
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #fff;
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .avatar-lg { width: 46px; height: 46px; font-size: 16px; }
+  .avatar-md { width: 38px; height: 38px; font-size: 14px; }
+  .avatar-sm { width: 30px; height: 30px; font-size: 12px; }
+
+  .avatar.alice { background: var(--alice); }
+  .avatar.ben { background: var(--ben); }
+  .avatar.priya { background: var(--priya); }
+  .avatar.sam { background: var(--sam); }
+
+  .avatar.ring { box-shadow: 0 0 0 3px var(--cream), 0 0 0 5px currentColor; }
+
+  .person-chip.add .avatar-lg {
+    background: var(--cream-deep);
+    color: var(--ink-soft);
+    border: 2px dashed #e3cfba;
+    font-size: 20px;
+  }
+
+  /* ---- Feed section label ---- */
+  .feed-label {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--ink-soft);
+    margin: 4px 4px 12px;
+  }
+
+  /* ---- Expense card ---- */
+  .card {
+    background: var(--card);
+    border-radius: 24px;
+    padding: 18px 18px 16px;
+    box-shadow: var(--shadow);
+    margin-bottom: 18px;
+    border: 1px solid var(--line);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .card-title-wrap {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .emoji-badge {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .card.dinner .emoji-badge { background: var(--alice-soft); }
+  .card.uber .emoji-badge { background: var(--sam-soft); }
+  .card.drinks .emoji-badge { background: var(--priya-soft); }
+
+  .card-title {
+    font-size: 16px;
+    font-weight: 800;
+    margin: 0 0 2px;
+  }
+
+  .card-meta {
+    font-size: 12.5px;
+    color: var(--ink-soft);
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .card-meta .dot { width: 3px; height: 3px; border-radius: 50%; background: var(--ink-soft); }
+
+  .card-amount {
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  .card-amount .num {
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .card-amount .label {
+    font-size: 11px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+
+  .paid-by-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    background: var(--cream-deep);
+    border-radius: 14px;
+    padding: 8px 12px;
+    margin-bottom: 14px;
+  }
+
+  .paid-by-line b { color: var(--ink); font-weight: 800; }
+
+  .participants {
+    display: flex;
+    align-items: flex-end;
+    gap: 14px;
+    padding-top: 4px;
+  }
+
+  .participant {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .participant .name {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .share-badge {
+    position: absolute;
+    bottom: -4px;
+    right: -4px;
+    background: var(--ink);
+    color: #fff;
+    font-size: 9px;
+    font-weight: 800;
+    border-radius: 999px;
+    padding: 2px 5px;
+    border: 2px solid var(--card);
+    line-height: 1;
+  }
+
+  .share-amount {
+    font-size: 10px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+
+  /* ---- Floating add button ---- */
+  .fab {
+    position: fixed;
+    right: 50%;
+    transform: translateX(190px);
+    bottom: 32px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--alice), var(--priya));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 28px;
+    font-weight: 400;
+    box-shadow: 0 14px 28px -8px rgba(255, 107, 107, 0.55);
+    cursor: pointer;
+  }
+
+  @media (max-width: 460px) {
+    .fab { right: 24px; transform: none; }
+  }
+
+  .fab-label {
+    position: fixed;
+    bottom: 40px;
+    right: 50%;
+    transform: translateX(80px);
+    background: var(--ink);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 6px 10px;
+    border-radius: 10px;
+    opacity: 0.9;
+  }
+  @media (max-width: 460px) { .fab-label { display: none; } }
+</style>
+
+<div class="phone">
+  <div class="app-header">
+    <div class="app-title">
+      <div class="mark">🧾</div>
+      <div>
+        <h1>Splitzy</h1>
+        <div class="sub">Rooftop Trip 🍹</div>
+      </div>
+    </div>
+    <div class="icon-btn">⚙️</div>
+  </div>
+
+  <div class="people-row">
+    <div class="person-chip">
+      <div class="avatar avatar-lg alice ring" style="color: var(--alice);">A</div>
+      <div class="name">Alice</div>
+    </div>
+    <div class="person-chip">
+      <div class="avatar avatar-lg ben ring" style="color: var(--ben);">B</div>
+      <div class="name">Ben</div>
+    </div>
+    <div class="person-chip">
+      <div class="avatar avatar-lg priya ring" style="color: var(--priya);">P</div>
+      <div class="name">Priya</div>
+    </div>
+    <div class="person-chip">
+      <div class="avatar avatar-lg sam ring" style="color: var(--sam);">S</div>
+      <div class="name">Sam</div>
+    </div>
+    <div class="person-chip add">
+      <div class="avatar avatar-lg">+</div>
+      <div class="name">Invite</div>
+    </div>
+  </div>
+
+  <div class="feed-label">Recent expenses</div>
+
+  <!-- Rooftop drinks (most recent) -->
+  <div class="card drinks">
+    <div class="card-top">
+      <div class="card-title-wrap">
+        <div class="emoji-badge">🍸</div>
+        <div>
+          <p class="card-title">Rooftop drinks</p>
+          <div class="card-meta">Today, 9:41 PM <span class="dot"></span> 3 people</div>
+        </div>
+      </div>
+      <div class="card-amount">
+        <div class="num">$64.00</div>
+        <div class="label">total</div>
+      </div>
+    </div>
+    <div class="paid-by-line">
+      <div class="avatar avatar-sm priya">P</div>
+      <span><b>Priya</b> paid the full bill</span>
+    </div>
+    <div class="participants">
+      <div class="participant">
+        <div class="avatar avatar-md alice" style="position:relative;">
+          A
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$21.33</div>
+        <div class="name">Alice</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md priya" style="position:relative;">
+          P
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$21.33</div>
+        <div class="name">Priya</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md sam" style="position:relative;">
+          S
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$21.34</div>
+        <div class="name">Sam</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Uber to venue -->
+  <div class="card uber">
+    <div class="card-top">
+      <div class="card-title-wrap">
+        <div class="emoji-badge">🚕</div>
+        <div>
+          <p class="card-title">Uber to venue</p>
+          <div class="card-meta">Yesterday, 7:12 PM <span class="dot"></span> 3 people</div>
+        </div>
+      </div>
+      <div class="card-amount">
+        <div class="num">$22.00</div>
+        <div class="label">total</div>
+      </div>
+    </div>
+    <div class="paid-by-line">
+      <div class="avatar avatar-sm ben">B</div>
+      <span><b>Ben</b> paid the full bill</span>
+    </div>
+    <div class="participants">
+      <div class="participant">
+        <div class="avatar avatar-md ben" style="position:relative;">
+          B
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$7.33</div>
+        <div class="name">Ben</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md priya" style="position:relative;">
+          P
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$7.33</div>
+        <div class="name">Priya</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md sam" style="position:relative;">
+          S
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$7.34</div>
+        <div class="name">Sam</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Dinner at Luigi's (oldest) -->
+  <div class="card dinner">
+    <div class="card-top">
+      <div class="card-title-wrap">
+        <div class="emoji-badge">🍝</div>
+        <div>
+          <p class="card-title">Dinner at Luigi's</p>
+          <div class="card-meta">3 days ago, 8:05 PM <span class="dot"></span> 4 people</div>
+        </div>
+      </div>
+      <div class="card-amount">
+        <div class="num">$128.50</div>
+        <div class="label">total</div>
+      </div>
+    </div>
+    <div class="paid-by-line">
+      <div class="avatar avatar-sm alice">A</div>
+      <span><b>Alice</b> paid the full bill</span>
+    </div>
+    <div class="participants">
+      <div class="participant">
+        <div class="avatar avatar-md alice" style="position:relative;">
+          A
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$25.70</div>
+        <div class="name">Alice</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md ben" style="position:relative;">
+          B
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$25.70</div>
+        <div class="name">Ben</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-lg priya" style="position:relative; font-size:16px;">
+          P
+          <span class="share-badge">2x</span>
+        </div>
+        <div class="share-amount">$51.40</div>
+        <div class="name">Priya 🍷</div>
+      </div>
+      <div class="participant">
+        <div class="avatar avatar-md sam" style="position:relative;">
+          S
+          <span class="share-badge">1x</span>
+        </div>
+        <div class="share-amount">$25.70</div>
+        <div class="name">Sam</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fab-label">Add expense</div>
+<div class="fab">＋</div>

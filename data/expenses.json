@@ -11,9 +11,9 @@
       "payer": "Sam",
       "amount": 10,
       "participants": [
-        "Sam",
-        "Alex",
-        "Jordan"
+        { "name": "Sam", "shares": 1 },
+        { "name": "Alex", "shares": 1 },
+        { "name": "Jordan", "shares": 1 }
       ]
     }
   ]
